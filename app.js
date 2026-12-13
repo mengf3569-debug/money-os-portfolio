@@ -314,26 +314,30 @@ function render() {
       figure.append(empty);
     }
 
+    if (chapter.caption || chapter.link) {
+      const meta = document.createElement("div");
+      meta.className = "board-meta";
+      if (chapter.caption) {
+        const caption = document.createElement("p");
+        caption.className = "caption";
+        caption.textContent = chapter.caption;
+        meta.append(caption);
+      }
+      if (chapter.link) {
+        const extra = document.createElement("p");
+        extra.className = "extra";
+        const anchor = document.createElement("a");
+        anchor.href = chapter.link;
+        anchor.target = "_blank";
+        anchor.rel = "noreferrer";
+        anchor.textContent = chapter.link;
+        extra.append((chapter.linkLabel || "链接") + " ", anchor);
+        meta.append(extra);
+      }
+      figure.append(meta);
+    }
+
     section.append(figure);
-
-    if (chapter.caption) {
-      const caption = document.createElement("p");
-      caption.className = "caption";
-      caption.textContent = chapter.caption;
-      section.append(caption);
-    }
-
-    if (chapter.link) {
-      const extra = document.createElement("p");
-      extra.className = "extra";
-      const anchor = document.createElement("a");
-      anchor.href = chapter.link;
-      anchor.target = "_blank";
-      anchor.rel = "noreferrer";
-      anchor.textContent = chapter.link;
-      extra.append((chapter.linkLabel || "链接") + " ", anchor);
-      section.append(extra);
-    }
 
     if (state.editing) {
       const tools = document.createElement("div");

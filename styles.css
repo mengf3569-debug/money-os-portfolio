@@ -151,11 +151,15 @@ main {
   width: min(1280px, calc(100% - 120px));
   margin: 0 32px 0 88px;
   padding: 28px 0 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
 }
 
-.chapter { scroll-margin-top: calc(var(--bar) + 16px); }
-
-.chapter + .chapter { margin-top: 56px; }
+.chapter {
+  margin: 0;
+  scroll-margin-top: calc(var(--bar) + 16px);
+}
 
 .chapter-head {
   display: flex;
@@ -186,6 +190,8 @@ main {
 }
 
 .board {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   background: #fff;
@@ -211,9 +217,16 @@ main {
   background: #111;
 }
 
+.board-meta {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+}
+
 .extra,
 .caption {
-  margin: 12px 2px 0;
+  margin: 0;
   color: var(--muted);
   font-size: 14px;
 }
