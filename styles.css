@@ -57,11 +57,12 @@ body {
 }
 
 .edit-toggle {
-  border: 1px solid var(--line);
+  flex: 0 0 auto;
+  border: 1px solid var(--ink);
   border-radius: 999px;
-  padding: 6px 12px;
-  background: transparent;
-  color: var(--ink);
+  padding: 7px 14px;
+  background: var(--ink);
+  color: #fff;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -69,9 +70,8 @@ body {
 
 .edit-toggle[aria-pressed="true"],
 body.is-editing .edit-toggle {
-  background: var(--ink);
-  color: #fff;
-  border-color: var(--ink);
+  background: #fff;
+  color: var(--ink);
 }
 
 .meter span {
@@ -256,18 +256,31 @@ main {
 
 .editor {
   position: fixed;
-  z-index: 30;
+  z-index: 40;
   top: calc(var(--bar) + 12px);
   right: 16px;
   bottom: 16px;
-  width: min(360px, calc(100vw - 32px));
+  width: min(380px, calc(100vw - 32px));
   overflow: auto;
   padding: 16px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(20, 19, 17, 0.18);
   border-radius: 16px;
-  background: rgba(255, 252, 246, 0.96);
-  box-shadow: 0 18px 50px rgba(40, 32, 20, 0.12);
+  background: #fffdf8;
+  box-shadow: 0 22px 60px rgba(40, 32, 20, 0.22);
   backdrop-filter: blur(14px);
+}
+
+.editor[hidden] {
+  display: none !important;
+}
+
+body.is-editing::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 55%, rgba(20, 19, 17, 0.08));
 }
 
 .editor-head {

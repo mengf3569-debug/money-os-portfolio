@@ -246,7 +246,13 @@ function render() {
   const start = state.chapters.some((item) => item.id === location.hash.slice(1))
     ? location.hash.slice(1)
     : state.chapters[0]?.id;
-  if (start) {
+  if (typeof state.keepScrollY === "number") {
+    const y = state.keepScrollY;
+    state.keepScrollY = null;
+    window.scrollTo(0, y);
+    if (state.activeId) setActive(state.activeId);
+    else if (start) setActive(start);
+  } else if (start) {
     if (!document.getElementById(state.activeId)) state.activeId = "";
     setActive(start);
     if (!state.activeId || state.activeId === start) jumpTo(start, false);
@@ -427,12 +433,28 @@ function addChapter() {
 }
 
 function setEditing(on) {
+  const y = window.scrollY;
   state.editing = on;
+  state.keepScrollY = y;
   const url = new URL(location.href);
   if (on) url.searchParams.set("edit", "1");
   else url.searchParams.delete("edit");
   history.replaceState(null, "", `${url.pathname}${url.search}${location.hash}`);
-  render();
+
+  editor.hidden = !on;
+  document.body.classList.toggle("is-editing", on);
+  editToggle.textContent = on ? "预览" : "编辑";
+  editToggle.setAttribute("aria-pressed", String(on));
+  if (on) {
+    setStatus("已进入编辑模式：右侧（手机为底部）可改文字、图片、视频");
+    editor.scrollTop = 0;
+  }
+
+  try {
+    if (state.chapters.length) render();
+  } catch (error) {
+    setStatus(`编辑面板已打开，但刷新内容失败：${error.message}`, "error");
+  }
 }
 
 function setActive(id) {
