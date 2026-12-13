@@ -1,7 +1,7 @@
 const GH_OWNER = "mengf3569-debug";
 const GH_REPO = "money-os-portfolio";
 const GH_BRANCH = "main";
-const DRAFT_KEY = "money-os-portfolio-draft-v2";
+const DRAFT_KEY = "money-os-portfolio-draft-v3";
 const TOKEN_KEY = "money-os-portfolio-token";
 const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
 
@@ -82,6 +82,7 @@ function normalizeContent(raw) {
       projects: raw.projects.map((project) => ({
         id: project.id,
         name: project.name || project.id,
+        layout: project.layout === "fullpage" ? "fullpage" : "scroll",
         chapters: Array.isArray(project.chapters) ? project.chapters : []
       }))
     };
@@ -90,13 +91,33 @@ function normalizeContent(raw) {
     siteTitle: raw?.siteTitle || "作品集",
     projects: [
       {
+        id: "about",
+        name: "个人简介",
+        layout: "fullpage",
+        chapters: [
+          {
+            id: "profile",
+            num: "01",
+            title: "个人简介",
+            note: "作品集首页",
+            image: "boards/01.png",
+            video: "",
+            link: "",
+            linkLabel: "",
+            caption: ""
+          }
+        ]
+      },
+      {
         id: "money-os",
         name: "Money OS",
+        layout: "scroll",
         chapters: Array.isArray(raw?.chapters) ? raw.chapters : []
       },
       {
         id: "gallery-agent",
         name: "图库agent",
+        layout: "scroll",
         chapters: [
           {
             id: "intro",
@@ -136,9 +157,56 @@ function serializeContent() {
     projects: state.content.projects.map((project) => ({
       id: project.id,
       name: project.name,
+      layout: project.layout === "fullpage" ? "fullpage" : "scroll",
       chapters: (project.id === state.projectId ? state.chapters : project.chapters).map(serializeChapter)
     }))
   };
+}
+
+function isFullpage() {
+  return currentProject()?.layout === "fullpage";
+}
+
+function renderAboutSlide(chapter) {
+  const section = document.createElement("section");
+  section.className = "chapter about-chapter";
+  section.id = chapter.id;
+
+  const slide = document.createElement("article");
+  slide.className = "about-slide";
+  slide.setAttribute("aria-label", chapter.title || "个人简介");
+
+  slide.innerHTML = `
+    <div class="about-stage">
+      <img class="about-wave" src="assets/about/hero-wave.svg" alt="" aria-hidden="true" />
+      <img class="about-portrait" src="assets/about/portrait-blob.png" alt="" aria-hidden="true" />
+      <div class="about-copy">
+        <div class="about-block about-name-block">
+          <h1 class="about-name">孟芳羽</h1>
+          <p class="about-role">组件系统/C端产品设计</p>
+        </div>
+        <div class="about-block about-contact-block">
+          <p>出生年月：2000.8</p>
+          <p>联系方式：15961643608</p>
+        </div>
+        <div class="about-block about-work-block">
+          <p class="about-heading">工作经历</p>
+          <p class="about-sub">2018.9~2023.6</p>
+          <p>华为 AI设计系统设计师</p>
+          <p>华为 图库编辑AI产品设计师</p>
+        </div>
+        <div class="about-block about-edu-block">
+          <p class="about-heading">教育背景</p>
+          <p class="about-sub">2018.9~2023.12</p>
+          <p>爱丁堡大学·硕士·插画</p>
+          <p>天津大学·学士·动画</p>
+        </div>
+        <img class="about-wordmark" src="assets/about/portfolio-word.png" alt="Portfolio" />
+      </div>
+    </div>
+  `;
+  section.append(slide);
+  return section;
 }
 
 function saveDraft() {
@@ -218,21 +286,53 @@ function pageTitle(chapter) {
   return state.content.siteTitle || projectName;
 }
 
+const TAB_FLIP_COLORS = ["#9685f7", "#ffe71c", "#ff5598", "#fe2902", "#7c6ae8"];
+
 function renderTabs() {
   tabs.replaceChildren();
-  for (const project of state.content.projects) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "tab";
-    button.textContent = project.name;
-    button.setAttribute("aria-current", project.id === state.projectId ? "page" : "false");
-    button.addEventListener("click", () => {
+  state.content.projects.forEach((project, index) => {
+    const active = project.id === state.projectId;
+    const dir = index % 2 === 0 ? 1 : -1;
+    const flipColor = TAB_FLIP_COLORS[index % TAB_FLIP_COLORS.length];
+
+    const item = document.createElement("div");
+    item.className = "flip-box-item";
+    item.style.setProperty("--dir", String(dir));
+    item.style.setProperty("--flip-bg", flipColor);
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "flip-box-trigger tab";
+    trigger.setAttribute("aria-current", active ? "page" : "false");
+    trigger.addEventListener("click", () => {
       if (project.id === state.projectId) return;
       selectProject(project.id, { resetHash: true });
       saveDraft();
     });
-    tabs.append(button);
-  }
+
+    const cube = document.createElement("span");
+    cube.className = "flip-box-cube";
+    cube.setAttribute("aria-hidden", "true");
+
+    const front = document.createElement("span");
+    front.className = "flip-box-face flip-box-face--front";
+    front.textContent = project.name;
+
+    const flip = document.createElement("span");
+    flip.className = "flip-box-face flip-box-face--flip";
+    flip.textContent = project.name;
+
+    cube.append(front, flip);
+    trigger.append(cube);
+
+    const label = document.createElement("span");
+    label.className = "visually-hidden";
+    label.textContent = project.name;
+    trigger.append(label);
+
+    item.append(trigger);
+    tabs.append(item);
+  });
 }
 
 function render() {
@@ -240,6 +340,7 @@ function render() {
   siteTitleInput.value = state.content.siteTitle || "";
   projectNameInput.value = currentProject()?.name || "";
   document.body.classList.toggle("is-editing", state.editing);
+  document.body.classList.toggle("is-fullpage", isFullpage());
   editor.hidden = !state.editing;
   editToggle.textContent = state.editing ? "预览" : "编辑";
   editToggle.setAttribute("aria-pressed", String(state.editing));
@@ -248,19 +349,35 @@ function render() {
   rail.replaceChildren();
   story.replaceChildren();
   chapterList.replaceChildren();
+  rail.hidden = isFullpage() && !state.editing;
+
+  if (!isFullpage() || state.editing) {
+    const railDot = document.createElement("span");
+    railDot.className = "rail-dot";
+    railDot.setAttribute("aria-hidden", "true");
+    rail.append(railDot);
+  }
 
   state.chapters.forEach((chapter, index) => {
     chapter.media = null;
 
-    const link = document.createElement("a");
-    link.href = `#${chapter.id}`;
-    link.dataset.label = chapter.title;
-    link.textContent = chapter.num;
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      goTo(chapter.id);
-    });
-    rail.append(link);
+    if (!isFullpage() || state.editing) {
+      const link = document.createElement("a");
+      link.href = `#${chapter.id}`;
+      link.textContent = chapter.title || chapter.num;
+      link.title = chapter.title || chapter.num;
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        goTo(chapter.id);
+      });
+      rail.append(link);
+    }
+
+    if (isFullpage() && !state.editing) {
+      story.append(renderAboutSlide(chapter));
+      chapterList.append(buildChapterCard(chapter, index));
+      return;
+    }
 
     const section = document.createElement("section");
     section.className = "chapter";
@@ -293,7 +410,7 @@ function render() {
       if (state.editing) {
         const img = document.createElement("img");
         img.src = assetUrl(chapter.image);
-        img.alt = "";
+        img.alt = chapter.title || "";
         figure.append(img);
       } else {
         const opener = document.createElement("button");
@@ -380,7 +497,10 @@ function render() {
     setActive(start);
     if (!state.activeId || state.activeId === start) jumpTo(start, false);
   }
-  requestAnimationFrame(updateFromScroll);
+  requestAnimationFrame(() => {
+    updateFromScroll();
+    updateRailDot();
+  });
 }
 
 function buildChapterCard(chapter, index) {
@@ -468,8 +588,8 @@ function scheduleSoftRender() {
     for (const chapter of state.chapters) {
       const link = rail.querySelector(`a[href="#${chapter.id}"]`);
       if (link) {
-        link.dataset.label = chapter.title;
-        link.textContent = chapter.num;
+        link.textContent = chapter.title || chapter.num;
+        link.title = chapter.title || chapter.num;
       }
       const caption = document.querySelector(`#${CSS.escape(chapter.id)} .caption`);
       if (caption) caption.textContent = chapter.caption || "";
@@ -565,6 +685,24 @@ function setEditing(on) {
   }
 }
 
+function updateRailDot() {
+  const dot = rail.querySelector(".rail-dot");
+  const currentLink = rail.querySelector(`a[aria-current="true"]`);
+  if (!dot || !currentLink) {
+    if (dot) dot.style.opacity = "0";
+    return;
+  }
+  const horizontal = getComputedStyle(rail).flexDirection === "row";
+  if (horizontal) {
+    const x = currentLink.offsetLeft + currentLink.offsetWidth / 2 - 3;
+    dot.style.transform = `translateX(${x}px)`;
+  } else {
+    const y = currentLink.offsetTop + currentLink.offsetHeight / 2 - 3;
+    dot.style.transform = `translateY(${y}px)`;
+  }
+  dot.style.opacity = "1";
+}
+
 function setActive(id) {
   const chapter = state.chapters.find((item) => item.id === id);
   if (!chapter) return;
@@ -579,6 +717,7 @@ function setActive(id) {
   if (currentLink && rail.scrollWidth > rail.clientWidth + 4) {
     currentLink.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
+  requestAnimationFrame(updateRailDot);
   for (const item of state.chapters) {
     if (!item.media) continue;
     if (item.id === id) item.media.play().catch(() => {});
@@ -770,6 +909,10 @@ window.addEventListener("scroll", () => {
   state.ticking = true;
   requestAnimationFrame(updateFromScroll);
 }, { passive: true });
+
+window.addEventListener("resize", () => {
+  requestAnimationFrame(updateRailDot);
+});
 
 window.addEventListener("keydown", (event) => {
   if (state.editing && event.target.matches("input, textarea")) return;

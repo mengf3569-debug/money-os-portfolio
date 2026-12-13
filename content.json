@@ -2,20 +2,27 @@
   "siteTitle": "作品集",
   "projects": [
     {
-      "id": "money-os",
-      "name": "Money OS",
+      "id": "about",
+      "name": "个人简介",
+      "layout": "fullpage",
       "chapters": [
         {
-          "id": "cover",
+          "id": "profile",
           "num": "01",
-          "title": "封面",
-          "note": "作品集入口",
+          "title": "个人简介",
+          "note": "作品集首页",
           "image": "boards/01.png",
           "video": "",
           "link": "",
           "linkLabel": "",
           "caption": ""
-        },
+        }
+      ]
+    },
+    {
+      "id": "money-os",
+      "name": "Money OS",
+      "chapters": [
         {
           "id": "workflow",
           "num": "02",
