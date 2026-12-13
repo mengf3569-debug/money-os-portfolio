@@ -1,137 +1,160 @@
 {
-  "siteTitle": "Money OS · 作品集",
-  "chapters": [
+  "siteTitle": "作品集",
+  "projects": [
     {
-      "id": "cover",
-      "num": "01",
-      "title": "封面",
-      "note": "作品集入口",
-      "image": "boards/01.png",
-      "video": "",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
+      "id": "money-os",
+      "name": "Money OS",
+      "chapters": [
+        {
+          "id": "cover",
+          "num": "01",
+          "title": "封面",
+          "note": "作品集入口",
+          "image": "boards/01.png",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        },
+        {
+          "id": "workflow",
+          "num": "02",
+          "title": "AI Native 工作流",
+          "note": "从 PRD 到可行性验证",
+          "image": "boards/02.png",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        },
+        {
+          "id": "tree",
+          "num": "03",
+          "title": "资产库结构",
+          "note": "Money OS 信息架构",
+          "image": "boards/03.png",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        },
+        {
+          "id": "color",
+          "num": "04",
+          "title": "颜色分层",
+          "note": "基础、语义、组件 token",
+          "image": "boards/04.png",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        },
+        {
+          "id": "type",
+          "num": "05",
+          "title": "圆角与字号",
+          "note": "只保留基础 token",
+          "image": "boards/05.png",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        },
+        {
+          "id": "library",
+          "num": "06",
+          "title": "组件库搭建",
+          "note": "样式、交互、自验证",
+          "image": "boards/06.png",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        },
+        {
+          "id": "illustration",
+          "num": "07",
+          "title": "插画流程",
+          "note": "手绘到可复用提示词",
+          "image": "boards/07.png",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        },
+        {
+          "id": "plates",
+          "num": "08",
+          "title": "插画成果",
+          "note": "欢迎、失败、连接账户",
+          "image": "boards/08.png",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        },
+        {
+          "id": "skills",
+          "num": "09",
+          "title": "skill.md",
+          "note": "变体、图标、动效",
+          "image": "boards/09.png",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        },
+        {
+          "id": "experience",
+          "num": "10",
+          "title": "关键体验",
+          "note": "自然语言生成的高保真界面",
+          "image": "boards/10.png",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        },
+        {
+          "id": "open",
+          "num": "11",
+          "title": "开放内容",
+          "note": "规范站、Storybook、代码仓",
+          "image": "boards/11.png",
+          "video": "",
+          "link": "https://github.com/mengf3569-debug/MoneyOS",
+          "linkLabel": "代码仓",
+          "caption": ""
+        },
+        {
+          "id": "rewrite",
+          "num": "12",
+          "title": "AI 改稿",
+          "note": "在画板里直接改组件样式",
+          "image": "boards/12.png",
+          "video": "boards/12.mov",
+          "link": "",
+          "linkLabel": "",
+          "caption": ""
+        }
+      ]
     },
     {
-      "id": "workflow",
-      "num": "02",
-      "title": "AI Native 工作流",
-      "note": "从 PRD 到可行性验证",
-      "image": "boards/02.png",
-      "video": "",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
-    },
-    {
-      "id": "tree",
-      "num": "03",
-      "title": "资产库结构",
-      "note": "Money OS 信息架构",
-      "image": "boards/03.png",
-      "video": "",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
-    },
-    {
-      "id": "color",
-      "num": "04",
-      "title": "颜色分层",
-      "note": "基础、语义、组件 token",
-      "image": "boards/04.png",
-      "video": "",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
-    },
-    {
-      "id": "type",
-      "num": "05",
-      "title": "圆角与字号",
-      "note": "只保留基础 token",
-      "image": "boards/05.png",
-      "video": "",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
-    },
-    {
-      "id": "library",
-      "num": "06",
-      "title": "组件库搭建",
-      "note": "样式、交互、自验证",
-      "image": "boards/06.png",
-      "video": "",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
-    },
-    {
-      "id": "illustration",
-      "num": "07",
-      "title": "插画流程",
-      "note": "手绘到可复用提示词",
-      "image": "boards/07.png",
-      "video": "",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
-    },
-    {
-      "id": "plates",
-      "num": "08",
-      "title": "插画成果",
-      "note": "欢迎、失败、连接账户",
-      "image": "boards/08.png",
-      "video": "",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
-    },
-    {
-      "id": "skills",
-      "num": "09",
-      "title": "skill.md",
-      "note": "变体、图标、动效",
-      "image": "boards/09.png",
-      "video": "",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
-    },
-    {
-      "id": "experience",
-      "num": "10",
-      "title": "关键体验",
-      "note": "自然语言生成的高保真界面",
-      "image": "boards/10.png",
-      "video": "",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
-    },
-    {
-      "id": "open",
-      "num": "11",
-      "title": "开放内容",
-      "note": "规范站、Storybook、代码仓",
-      "image": "boards/11.png",
-      "video": "",
-      "link": "https://github.com/mengf3569-debug/MoneyOS",
-      "linkLabel": "代码仓",
-      "caption": ""
-    },
-    {
-      "id": "rewrite",
-      "num": "12",
-      "title": "AI 改稿",
-      "note": "在画板里直接改组件样式",
-      "image": "boards/12.png",
-      "video": "boards/12.mov",
-      "link": "",
-      "linkLabel": "",
-      "caption": ""
+      "id": "gallery-agent",
+      "name": "图库agent",
+      "chapters": [
+        {
+          "id": "intro",
+          "num": "01",
+          "title": "项目介绍",
+          "note": "在这里介绍图库agent",
+          "image": "",
+          "video": "",
+          "link": "",
+          "linkLabel": "",
+          "caption": "点击右上角「编辑」，可添加图片、视频和更多章节。"
+        }
+      ]
     }
   ]
 }

@@ -33,18 +33,35 @@ body {
   backdrop-filter: blur(14px);
 }
 
-.brand {
-  color: inherit;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  text-decoration: none;
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
-.now {
-  margin: 0;
+.tab {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: transparent;
   color: var(--muted);
+  font: inherit;
   font-size: 14px;
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--ink);
+  background: rgba(20, 19, 17, 0.06);
+}
+
+.tab[aria-current="page"] {
+  background: var(--ink);
+  color: #fff;
 }
 
 .meter {
@@ -431,7 +448,14 @@ body.is-editing main {
 }
 
 @media (max-width: 820px) {
-  .bar { padding: 0 16px; }
+  .bar { padding: 0 16px; gap: 10px; }
+
+  .tabs {
+    overflow-x: auto;
+    max-width: calc(100% - 120px);
+  }
+
+  .tab { padding: 6px 12px; font-size: 13px; }
 
   .meter { width: 64px; }
 

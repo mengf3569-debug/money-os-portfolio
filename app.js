@@ -1,13 +1,13 @@
 const GH_OWNER = "mengf3569-debug";
 const GH_REPO = "money-os-portfolio";
 const GH_BRANCH = "main";
-const DRAFT_KEY = "money-os-portfolio-draft";
+const DRAFT_KEY = "money-os-portfolio-draft-v2";
 const TOKEN_KEY = "money-os-portfolio-token";
 const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
 
 const rail = document.querySelector("#rail");
 const story = document.querySelector("#story");
-const now = document.querySelector("#now");
+const tabs = document.querySelector("#tabs");
 const meter = document.querySelector("#meter");
 const zoom = document.querySelector("#zoom");
 const zoomImg = document.querySelector("#zoom-img");
@@ -18,9 +18,11 @@ const editorClose = document.querySelector("#editor-close");
 const editorStatus = document.querySelector("#editor-status");
 const chapterList = document.querySelector("#chapter-list");
 const siteTitleInput = document.querySelector("#site-title");
+const projectNameInput = document.querySelector("#project-name");
 
 const state = {
   content: null,
+  projectId: "",
   chapters: [],
   editing: new URLSearchParams(location.search).has("edit"),
   activeId: "",
@@ -59,28 +61,82 @@ function renumber() {
   });
 }
 
+function currentProject() {
+  return state.content?.projects?.find((item) => item.id === state.projectId) || null;
+}
+
+function syncProjectChapters() {
+  const project = currentProject();
+  if (project) project.chapters = state.chapters;
+}
+
 function setStatus(message, kind = "") {
   editorStatus.textContent = message || "";
   editorStatus.dataset.kind = kind;
 }
 
-function cloneContent(content) {
-  return JSON.parse(JSON.stringify(content));
+function normalizeContent(raw) {
+  if (raw?.projects?.length) {
+    return {
+      siteTitle: raw.siteTitle || "作品集",
+      projects: raw.projects.map((project) => ({
+        id: project.id,
+        name: project.name || project.id,
+        chapters: Array.isArray(project.chapters) ? project.chapters : []
+      }))
+    };
+  }
+  return {
+    siteTitle: raw?.siteTitle || "作品集",
+    projects: [
+      {
+        id: "money-os",
+        name: "Money OS",
+        chapters: Array.isArray(raw?.chapters) ? raw.chapters : []
+      },
+      {
+        id: "gallery-agent",
+        name: "图库agent",
+        chapters: [
+          {
+            id: "intro",
+            num: "01",
+            title: "项目介绍",
+            note: "在这里介绍图库agent",
+            image: "",
+            video: "",
+            link: "",
+            linkLabel: "",
+            caption: "点击右上角「编辑」，可添加图片、视频和更多章节。"
+          }
+        ]
+      }
+    ]
+  };
+}
+
+function serializeChapter(chapter) {
+  return {
+    id: chapter.id,
+    num: chapter.num,
+    title: chapter.title || "",
+    note: chapter.note || "",
+    image: chapter.image || "",
+    video: chapter.video || "",
+    link: chapter.link || "",
+    linkLabel: chapter.linkLabel || "",
+    caption: chapter.caption || ""
+  };
 }
 
 function serializeContent() {
+  syncProjectChapters();
   return {
-    siteTitle: state.content.siteTitle,
-    chapters: state.chapters.map(({ id, num, title, note, image, video, link, linkLabel, caption }) => ({
-      id,
-      num,
-      title,
-      note,
-      image: image || "",
-      video: video || "",
-      link: link || "",
-      linkLabel: linkLabel || "",
-      caption: caption || ""
+    siteTitle: state.content.siteTitle || "作品集",
+    projects: state.content.projects.map((project) => ({
+      id: project.id,
+      name: project.name,
+      chapters: (project.id === state.projectId ? state.chapters : project.chapters).map(serializeChapter)
     }))
   };
 }
@@ -88,6 +144,7 @@ function serializeContent() {
 function saveDraft() {
   const payload = {
     content: serializeContent(),
+    projectId: state.projectId,
     savedAt: new Date().toISOString()
   };
   localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
@@ -98,34 +155,96 @@ function loadDraft() {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) return null;
-    return JSON.parse(raw).content;
+    return JSON.parse(raw);
   } catch {
     return null;
   }
 }
 
+function readProjectParam() {
+  return new URLSearchParams(location.search).get("p") || "";
+}
+
+function writeProjectParam(projectId) {
+  const url = new URL(location.href);
+  if (projectId) url.searchParams.set("p", projectId);
+  else url.searchParams.delete("p");
+  if (state.editing) url.searchParams.set("edit", "1");
+  else url.searchParams.delete("edit");
+  history.replaceState(null, "", `${url.pathname}${url.search}${location.hash}`);
+}
+
+function selectProject(projectId, { resetHash = false } = {}) {
+  syncProjectChapters();
+  const project = state.content.projects.find((item) => item.id === projectId)
+    || state.content.projects[0];
+  state.projectId = project.id;
+  state.chapters = project.chapters;
+  state.activeId = "";
+  writeProjectParam(project.id);
+  if (resetHash) {
+    const first = state.chapters[0]?.id || "";
+    history.replaceState(null, "", `${location.pathname}${location.search}${first ? `#${first}` : ""}`);
+  }
+  render();
+  const first = state.chapters[0]?.id;
+  if (first) {
+    jumpTo(first, false);
+    setActive(first);
+  }
+}
+
 async function loadContent() {
   const draft = loadDraft();
-  if (draft?.chapters?.length) {
-    state.content = draft;
-    state.chapters = draft.chapters;
-    return;
+  if (draft?.content) {
+    state.content = normalizeContent(draft.content);
+  } else {
+    const response = await fetch(`content.json?v=${Date.now()}`, { cache: "no-store" });
+    if (!response.ok) throw new Error("无法读取 content.json");
+    state.content = normalizeContent(await response.json());
   }
-  const response = await fetch(`content.json?v=${Date.now()}`, { cache: "no-store" });
-  if (!response.ok) throw new Error("无法读取 content.json");
-  const content = await response.json();
-  state.content = content;
-  state.chapters = content.chapters || [];
+
+  const wanted = readProjectParam() || draft?.projectId || state.content.projects[0].id;
+  const project = state.content.projects.find((item) => item.id === wanted) || state.content.projects[0];
+  state.projectId = project.id;
+  state.chapters = project.chapters;
+  writeProjectParam(project.id);
+}
+
+function pageTitle(chapter) {
+  const project = currentProject();
+  const projectName = project?.name || "作品集";
+  if (chapter?.title) return `${chapter.title} · ${projectName}`;
+  return state.content.siteTitle || projectName;
+}
+
+function renderTabs() {
+  tabs.replaceChildren();
+  for (const project of state.content.projects) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "tab";
+    button.textContent = project.name;
+    button.setAttribute("aria-current", project.id === state.projectId ? "page" : "false");
+    button.addEventListener("click", () => {
+      if (project.id === state.projectId) return;
+      selectProject(project.id, { resetHash: true });
+      saveDraft();
+    });
+    tabs.append(button);
+  }
 }
 
 function render() {
-  document.title = state.content.siteTitle || "Money OS · 作品集";
+  document.title = pageTitle(state.chapters.find((item) => item.id === state.activeId));
   siteTitleInput.value = state.content.siteTitle || "";
+  projectNameInput.value = currentProject()?.name || "";
   document.body.classList.toggle("is-editing", state.editing);
   editor.hidden = !state.editing;
   editToggle.textContent = state.editing ? "预览" : "编辑";
   editToggle.setAttribute("aria-pressed", String(state.editing));
 
+  renderTabs();
   rail.replaceChildren();
   story.replaceChildren();
   chapterList.replaceChildren();
@@ -303,10 +422,6 @@ function buildChapterCard(chapter, index) {
     const field = event.target.dataset.field;
     if (!field) return;
     chapter[field] = event.target.value;
-    if (field === "title") {
-      const strong = card.querySelector(".chapter-card-top strong");
-      // keep num as-is; title change reflected on next render via note in card
-    }
     scheduleSoftRender();
   });
 
@@ -345,7 +460,7 @@ let softTimer = 0;
 function scheduleSoftRender() {
   clearTimeout(softTimer);
   softTimer = setTimeout(() => {
-    document.title = state.content.siteTitle || "Money OS · 作品集";
+    document.title = pageTitle(state.chapters.find((item) => item.id === state.activeId));
     for (const chapter of state.chapters) {
       const link = rail.querySelector(`a[href="#${chapter.id}"]`);
       if (link) {
@@ -357,10 +472,6 @@ function scheduleSoftRender() {
       const head = document.querySelector(`#${CSS.escape(chapter.id)} .chapter-edit-head strong`);
       if (head) head.textContent = chapter.title || "未命名章节";
     }
-    if (state.activeId) {
-      const active = state.chapters.find((item) => item.id === state.activeId);
-      if (active) now.textContent = `${active.num} ${active.title}`;
-    }
     saveDraft();
   }, 250);
 }
@@ -371,15 +482,11 @@ async function assignUpload(chapter, kind, file) {
     return;
   }
   const ext = (file.name.split(".").pop() || (kind === "image" ? "png" : "mp4")).toLowerCase();
-  const path = `boards/${chapter.id}-${kind}-${Date.now()}.${ext}`;
+  const path = `boards/${state.projectId}-${chapter.id}-${kind}-${Date.now()}.${ext}`;
   const blobUrl = URL.createObjectURL(file);
   state.uploads.set(path, file);
-  chapter[kind] = path;
-  if (kind === "image" && !chapter.video) {
-    // preview uses path via blob map
-  }
-  // store blob mapping for preview
   state.uploads.set(`preview:${path}`, blobUrl);
+  chapter[kind] = path;
   setStatus(`已选择${kind === "image" ? "图片" : "视频"}：${file.name}`);
   saveDraft();
 }
@@ -436,10 +543,7 @@ function setEditing(on) {
   const y = window.scrollY;
   state.editing = on;
   state.keepScrollY = y;
-  const url = new URL(location.href);
-  if (on) url.searchParams.set("edit", "1");
-  else url.searchParams.delete("edit");
-  history.replaceState(null, "", `${url.pathname}${url.search}${location.hash}`);
+  writeProjectParam(state.projectId);
 
   editor.hidden = !on;
   document.body.classList.toggle("is-editing", on);
@@ -451,7 +555,7 @@ function setEditing(on) {
   }
 
   try {
-    if (state.chapters.length) render();
+    if (state.chapters.length || state.content?.projects?.length) render();
   } catch (error) {
     setStatus(`编辑面板已打开，但刷新内容失败：${error.message}`, "error");
   }
@@ -460,13 +564,8 @@ function setEditing(on) {
 function setActive(id) {
   const chapter = state.chapters.find((item) => item.id === id);
   if (!chapter) return;
-  if (id === state.activeId) {
-    now.textContent = `${chapter.num} ${chapter.title}`;
-    return;
-  }
   state.activeId = id;
-  now.textContent = `${chapter.num} ${chapter.title}`;
-  document.title = `${chapter.title} · Money OS`;
+  document.title = pageTitle(chapter);
   for (const link of rail.querySelectorAll("a")) {
     const current = link.getAttribute("href") === `#${id}`;
     if (current) link.setAttribute("aria-current", "true");
@@ -628,7 +727,6 @@ async function publishSite() {
       await putRepoFile(token, path, base64, `Upload ${path}`, sha);
     }
 
-    // Ensure index/app/styles also exist; touch app by rewriting content only is enough for content-driven site
     setStatus("发布成功。约 1 分钟后刷新公网页面即可看到更新。", "ok");
     saveDraft();
   } catch (error) {
@@ -651,7 +749,15 @@ document.querySelector("#save-draft").addEventListener("click", saveDraft);
 document.querySelector("#publish-site").addEventListener("click", publishSite);
 siteTitleInput.addEventListener("input", () => {
   state.content.siteTitle = siteTitleInput.value;
-  document.title = state.content.siteTitle || "Money OS · 作品集";
+  document.title = pageTitle(state.chapters.find((item) => item.id === state.activeId));
+  saveDraft();
+});
+projectNameInput.addEventListener("input", () => {
+  const project = currentProject();
+  if (!project) return;
+  project.name = projectNameInput.value;
+  renderTabs();
+  document.title = pageTitle(state.chapters.find((item) => item.id === state.activeId));
   saveDraft();
 });
 
