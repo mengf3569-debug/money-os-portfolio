@@ -56,6 +56,24 @@ body {
   overflow: hidden;
 }
 
+.edit-toggle {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.edit-toggle[aria-pressed="true"],
+body.is-editing .edit-toggle {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
 .meter span {
   display: block;
   width: 0;
@@ -176,13 +194,196 @@ main {
   background: #111;
 }
 
-.extra {
+.extra,
+.caption {
   margin: 12px 2px 0;
   color: var(--muted);
   font-size: 14px;
 }
 
 .extra a { color: var(--accent); }
+
+.board-empty {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 24px;
+  color: var(--muted);
+  background: rgba(20, 19, 17, 0.03);
+}
+
+.chapter-edit-head {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chapter-edit-head strong {
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.inline-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.inline-tools button,
+.chapter-card-actions button,
+.editor-actions button,
+.media-row button,
+.editor-head button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.editor-actions .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.editor {
+  position: fixed;
+  z-index: 30;
+  top: calc(var(--bar) + 12px);
+  right: 16px;
+  bottom: 16px;
+  width: min(360px, calc(100vw - 32px));
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 252, 246, 0.96);
+  box-shadow: 0 18px 50px rgba(40, 32, 20, 0.12);
+  backdrop-filter: blur(14px);
+}
+
+.editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.editor-tip {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.editor-status {
+  min-height: 1.2em;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.editor-status[data-kind="ok"] { color: #2f6b3a; }
+.editor-status[data-kind="error"] { color: #9b2c2c; }
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.field span { color: var(--muted); }
+
+.field input,
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.chapter-card {
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.chapter-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.chapter-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.media-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.upload {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.media-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  word-break: break-all;
+}
+
+body.is-editing main {
+  width: min(980px, calc(100% - 420px));
+}
+
+.boot-error {
+  padding: 24px;
+  color: #9b2c2c;
+}
 
 .zoom {
   width: min(1440px, calc(100vw - 48px));
@@ -239,6 +440,21 @@ main {
     width: auto;
     margin: 0;
     padding: 20px 16px 72px;
+  }
+
+  body.is-editing main {
+    width: auto;
+    padding-bottom: 320px;
+  }
+
+  .editor {
+    top: auto;
+    right: 0;
+    left: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 45vh;
+    border-radius: 16px 16px 0 0;
   }
 
   .chapter { scroll-margin-top: 112px; }

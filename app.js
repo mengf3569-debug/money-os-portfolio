@@ -1,17 +1,9 @@
-const chapters = [
-  { id: "cover", num: "01", title: "封面", note: "作品集入口" },
-  { id: "workflow", num: "02", title: "AI Native 工作流", note: "从 PRD 到可行性验证" },
-  { id: "tree", num: "03", title: "资产库结构", note: "Money OS 信息架构" },
-  { id: "color", num: "04", title: "颜色分层", note: "基础、语义、组件 token" },
-  { id: "type", num: "05", title: "圆角与字号", note: "只保留基础 token" },
-  { id: "library", num: "06", title: "组件库搭建", note: "样式、交互、自验证" },
-  { id: "illustration", num: "07", title: "插画流程", note: "手绘到可复用提示词" },
-  { id: "plates", num: "08", title: "插画成果", note: "欢迎、失败、连接账户" },
-  { id: "skills", num: "09", title: "skill.md", note: "变体、图标、动效" },
-  { id: "experience", num: "10", title: "关键体验", note: "自然语言生成的高保真界面" },
-  { id: "open", num: "11", title: "开放内容", note: "规范站、Storybook、代码仓", link: "https://github.com/mengf3569-debug/MoneyOS" },
-  { id: "rewrite", num: "12", title: "AI 改稿", note: "在画板里直接改组件样式", video: "boards/12.mov" }
-];
+const GH_OWNER = "mengf3569-debug";
+const GH_REPO = "money-os-portfolio";
+const GH_BRANCH = "main";
+const DRAFT_KEY = "money-os-portfolio-draft";
+const TOKEN_KEY = "money-os-portfolio-token";
+const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
 
 const rail = document.querySelector("#rail");
 const story = document.querySelector("#story");
@@ -20,75 +12,437 @@ const meter = document.querySelector("#meter");
 const zoom = document.querySelector("#zoom");
 const zoomImg = document.querySelector("#zoom-img");
 const zoomClose = document.querySelector("#zoom-close");
+const editToggle = document.querySelector("#edit-toggle");
+const editor = document.querySelector("#editor");
+const editorClose = document.querySelector("#editor-close");
+const editorStatus = document.querySelector("#editor-status");
+const chapterList = document.querySelector("#chapter-list");
+const siteTitleInput = document.querySelector("#site-title");
 
-let activeId = chapters[0].id;
-let ticking = false;
-let hashTimer = 0;
+const state = {
+  content: null,
+  chapters: [],
+  editing: new URLSearchParams(location.search).has("edit"),
+  activeId: "",
+  ticking: false,
+  hashTimer: 0,
+  pendingId: null,
+  pendingTimer: 0,
+  uploads: new Map()
+};
 
-for (const chapter of chapters) {
-  const link = document.createElement("a");
-  link.href = `#${chapter.id}`;
-  link.dataset.label = chapter.title;
-  link.textContent = chapter.num;
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
-    goTo(chapter.id);
+function padNum(index) {
+  return String(index + 1).padStart(2, "0");
+}
+
+function slugify(title, index) {
+  const base = (title || `chapter-${index + 1}`)
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 24);
+  return base || `chapter-${index + 1}`;
+}
+
+function uniqueId(title, index) {
+  let id = slugify(title, index);
+  const used = new Set(state.chapters.map((item) => item.id));
+  if (!used.has(id)) return id;
+  let n = 2;
+  while (used.has(`${id}-${n}`)) n += 1;
+  return `${id}-${n}`;
+}
+
+function renumber() {
+  state.chapters.forEach((chapter, index) => {
+    chapter.num = padNum(index);
   });
-  rail.append(link);
+}
 
-  const section = document.createElement("section");
-  section.className = "chapter";
-  section.id = chapter.id;
+function setStatus(message, kind = "") {
+  editorStatus.textContent = message || "";
+  editorStatus.dataset.kind = kind;
+}
 
-  const figure = document.createElement("figure");
-  figure.className = "board";
-  if (chapter.video) {
-    const video = document.createElement("video");
-    video.className = "board-video";
-    video.src = chapter.video;
-    video.controls = true;
-    video.playsInline = true;
-    video.muted = true;
-    video.loop = true;
-    video.preload = "metadata";
-    video.poster = `boards/${chapter.num}.png?v=2`;
-    video.setAttribute("aria-label", `${chapter.num} ${chapter.title}`);
-    figure.append(video);
-    chapter.media = video;
-  } else {
-    const opener = document.createElement("button");
-    opener.type = "button";
-    opener.className = "board-open";
-    opener.setAttribute("aria-label", `放大${chapter.title}`);
-    const img = document.createElement("img");
-    img.src = `boards/${chapter.num}.png?v=2`;
-    img.alt = "";
-    opener.append(img);
-    opener.addEventListener("click", () => openZoom(img, `${chapter.num} ${chapter.title}`));
-    figure.append(opener);
+function cloneContent(content) {
+  return JSON.parse(JSON.stringify(content));
+}
+
+function serializeContent() {
+  return {
+    siteTitle: state.content.siteTitle,
+    chapters: state.chapters.map(({ id, num, title, note, image, video, link, linkLabel, caption }) => ({
+      id,
+      num,
+      title,
+      note,
+      image: image || "",
+      video: video || "",
+      link: link || "",
+      linkLabel: linkLabel || "",
+      caption: caption || ""
+    }))
+  };
+}
+
+function saveDraft() {
+  const payload = {
+    content: serializeContent(),
+    savedAt: new Date().toISOString()
+  };
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+  setStatus(`已暂存到本机 · ${new Date().toLocaleTimeString()}`);
+}
+
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw).content;
+  } catch {
+    return null;
   }
+}
 
-  section.append(figure);
-
-  if (chapter.link) {
-    const extra = document.createElement("p");
-    extra.className = "extra";
-    const anchor = document.createElement("a");
-    anchor.href = chapter.link;
-    anchor.target = "_blank";
-    anchor.rel = "noreferrer";
-    anchor.textContent = chapter.link;
-    extra.append("代码仓 ", anchor);
-    section.append(extra);
+async function loadContent() {
+  const draft = loadDraft();
+  if (draft?.chapters?.length) {
+    state.content = draft;
+    state.chapters = draft.chapters;
+    return;
   }
+  const response = await fetch(`content.json?v=${Date.now()}`, { cache: "no-store" });
+  if (!response.ok) throw new Error("无法读取 content.json");
+  const content = await response.json();
+  state.content = content;
+  state.chapters = content.chapters || [];
+}
 
-  story.append(section);
+function render() {
+  document.title = state.content.siteTitle || "Money OS · 作品集";
+  siteTitleInput.value = state.content.siteTitle || "";
+  document.body.classList.toggle("is-editing", state.editing);
+  editor.hidden = !state.editing;
+  editToggle.textContent = state.editing ? "预览" : "编辑";
+  editToggle.setAttribute("aria-pressed", String(state.editing));
+
+  rail.replaceChildren();
+  story.replaceChildren();
+  chapterList.replaceChildren();
+
+  state.chapters.forEach((chapter, index) => {
+    chapter.media = null;
+
+    const link = document.createElement("a");
+    link.href = `#${chapter.id}`;
+    link.dataset.label = chapter.title;
+    link.textContent = chapter.num;
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      goTo(chapter.id);
+    });
+    rail.append(link);
+
+    const section = document.createElement("section");
+    section.className = "chapter";
+    section.id = chapter.id;
+
+    if (state.editing) {
+      const head = document.createElement("div");
+      head.className = "chapter-edit-head";
+      head.innerHTML = `<span>${chapter.num}</span><strong>${chapter.title || "未命名章节"}</strong>`;
+      section.append(head);
+    }
+
+    const figure = document.createElement("figure");
+    figure.className = "board";
+
+    if (chapter.video) {
+      const video = document.createElement("video");
+      video.className = "board-video";
+      video.src = assetUrl(chapter.video);
+      video.controls = true;
+      video.playsInline = true;
+      video.muted = true;
+      video.loop = true;
+      video.preload = "metadata";
+      if (chapter.image) video.poster = assetUrl(chapter.image);
+      video.setAttribute("aria-label", `${chapter.num} ${chapter.title}`);
+      figure.append(video);
+      chapter.media = video;
+    } else if (chapter.image) {
+      if (state.editing) {
+        const img = document.createElement("img");
+        img.src = assetUrl(chapter.image);
+        img.alt = "";
+        figure.append(img);
+      } else {
+        const opener = document.createElement("button");
+        opener.type = "button";
+        opener.className = "board-open";
+        opener.setAttribute("aria-label", `放大${chapter.title}`);
+        const img = document.createElement("img");
+        img.src = assetUrl(chapter.image);
+        img.alt = "";
+        opener.append(img);
+        opener.addEventListener("click", () => openZoom(img, `${chapter.num} ${chapter.title}`));
+        figure.append(opener);
+      }
+    } else {
+      const empty = document.createElement("div");
+      empty.className = "board-empty";
+      empty.textContent = state.editing ? "还没有图片或视频，请在右侧编辑面板添加" : "暂无内容";
+      figure.append(empty);
+    }
+
+    section.append(figure);
+
+    if (chapter.caption) {
+      const caption = document.createElement("p");
+      caption.className = "caption";
+      caption.textContent = chapter.caption;
+      section.append(caption);
+    }
+
+    if (chapter.link) {
+      const extra = document.createElement("p");
+      extra.className = "extra";
+      const anchor = document.createElement("a");
+      anchor.href = chapter.link;
+      anchor.target = "_blank";
+      anchor.rel = "noreferrer";
+      anchor.textContent = chapter.link;
+      extra.append((chapter.linkLabel || "链接") + " ", anchor);
+      section.append(extra);
+    }
+
+    if (state.editing) {
+      const tools = document.createElement("div");
+      tools.className = "inline-tools";
+      tools.innerHTML = `
+        <button type="button" data-act="edit">在面板编辑</button>
+        <button type="button" data-act="up">上移</button>
+        <button type="button" data-act="down">下移</button>
+        <button type="button" data-act="delete">删除</button>
+      `;
+      tools.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        const act = button.dataset.act;
+        if (act === "edit") {
+          document.querySelector(`[data-chapter-card="${chapter.id}"]`)?.scrollIntoView({ block: "nearest" });
+        }
+        if (act === "up") moveChapter(index, -1);
+        if (act === "down") moveChapter(index, 1);
+        if (act === "delete") removeChapter(index);
+      });
+      section.append(tools);
+    }
+
+    story.append(section);
+    chapterList.append(buildChapterCard(chapter, index));
+  });
+
+  const start = state.chapters.some((item) => item.id === location.hash.slice(1))
+    ? location.hash.slice(1)
+    : state.chapters[0]?.id;
+  if (start) {
+    if (!document.getElementById(state.activeId)) state.activeId = "";
+    setActive(start);
+    if (!state.activeId || state.activeId === start) jumpTo(start, false);
+  }
+  requestAnimationFrame(updateFromScroll);
+}
+
+function buildChapterCard(chapter, index) {
+  const card = document.createElement("article");
+  card.className = "chapter-card";
+  card.dataset.chapterCard = chapter.id;
+
+  card.innerHTML = `
+    <div class="chapter-card-top">
+      <strong>${chapter.num}</strong>
+      <div class="chapter-card-actions">
+        <button type="button" data-act="up">上移</button>
+        <button type="button" data-act="down">下移</button>
+        <button type="button" data-act="delete">删除</button>
+      </div>
+    </div>
+    <label class="field"><span>标题</span><input data-field="title" type="text" /></label>
+    <label class="field"><span>说明</span><input data-field="note" type="text" /></label>
+    <label class="field"><span>配文</span><textarea data-field="caption" rows="2"></textarea></label>
+    <label class="field"><span>链接文案</span><input data-field="linkLabel" type="text" /></label>
+    <label class="field"><span>链接地址</span><input data-field="link" type="url" placeholder="https://" /></label>
+    <div class="media-row">
+      <label class="upload">
+        <span>替换图片</span>
+        <input data-upload="image" type="file" accept="image/*" />
+      </label>
+      <label class="upload">
+        <span>替换视频</span>
+        <input data-upload="video" type="file" accept="video/*" />
+      </label>
+      <button type="button" data-act="clear-video">去掉视频</button>
+    </div>
+    <p class="media-meta">${chapter.video ? `视频：${chapter.video}` : chapter.image ? `图片：${chapter.image}` : "尚未添加媒体"}</p>
+  `;
+
+  card.querySelector('[data-field="title"]').value = chapter.title || "";
+  card.querySelector('[data-field="note"]').value = chapter.note || "";
+  card.querySelector('[data-field="caption"]').value = chapter.caption || "";
+  card.querySelector('[data-field="linkLabel"]').value = chapter.linkLabel || "";
+  card.querySelector('[data-field="link"]').value = chapter.link || "";
+
+  card.addEventListener("input", (event) => {
+    const field = event.target.dataset.field;
+    if (!field) return;
+    chapter[field] = event.target.value;
+    if (field === "title") {
+      const strong = card.querySelector(".chapter-card-top strong");
+      // keep num as-is; title change reflected on next render via note in card
+    }
+    scheduleSoftRender();
+  });
+
+  card.addEventListener("change", async (event) => {
+    const input = event.target;
+    if (input.dataset.upload === "image" && input.files?.[0]) {
+      await assignUpload(chapter, "image", input.files[0]);
+      input.value = "";
+      render();
+    }
+    if (input.dataset.upload === "video" && input.files?.[0]) {
+      await assignUpload(chapter, "video", input.files[0]);
+      input.value = "";
+      render();
+    }
+  });
+
+  card.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const act = button.dataset.act;
+    if (act === "up") moveChapter(index, -1);
+    if (act === "down") moveChapter(index, 1);
+    if (act === "delete") removeChapter(index);
+    if (act === "clear-video") {
+      chapter.video = "";
+      render();
+      saveDraft();
+    }
+  });
+
+  return card;
+}
+
+let softTimer = 0;
+function scheduleSoftRender() {
+  clearTimeout(softTimer);
+  softTimer = setTimeout(() => {
+    document.title = state.content.siteTitle || "Money OS · 作品集";
+    for (const chapter of state.chapters) {
+      const link = rail.querySelector(`a[href="#${chapter.id}"]`);
+      if (link) {
+        link.dataset.label = chapter.title;
+        link.textContent = chapter.num;
+      }
+      const caption = document.querySelector(`#${CSS.escape(chapter.id)} .caption`);
+      if (caption) caption.textContent = chapter.caption || "";
+      const head = document.querySelector(`#${CSS.escape(chapter.id)} .chapter-edit-head strong`);
+      if (head) head.textContent = chapter.title || "未命名章节";
+    }
+    if (state.activeId) {
+      const active = state.chapters.find((item) => item.id === state.activeId);
+      if (active) now.textContent = `${active.num} ${active.title}`;
+    }
+    saveDraft();
+  }, 250);
+}
+
+async function assignUpload(chapter, kind, file) {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    setStatus(`文件超过 ${Math.round(MAX_UPLOAD_BYTES / 1024 / 1024)}MB，无法直接发布到 GitHub。请压缩后再上传。`, "error");
+    return;
+  }
+  const ext = (file.name.split(".").pop() || (kind === "image" ? "png" : "mp4")).toLowerCase();
+  const path = `boards/${chapter.id}-${kind}-${Date.now()}.${ext}`;
+  const blobUrl = URL.createObjectURL(file);
+  state.uploads.set(path, file);
+  chapter[kind] = path;
+  if (kind === "image" && !chapter.video) {
+    // preview uses path via blob map
+  }
+  // store blob mapping for preview
+  state.uploads.set(`preview:${path}`, blobUrl);
+  setStatus(`已选择${kind === "image" ? "图片" : "视频"}：${file.name}`);
+  saveDraft();
+}
+
+function assetUrl(path) {
+  if (!path) return "";
+  if (/^(blob:|data:|https?:)/i.test(path)) return path;
+  const preview = state.uploads.get(`preview:${path}`);
+  if (preview) return preview;
+  return path;
+}
+
+function moveChapter(index, delta) {
+  const next = index + delta;
+  if (next < 0 || next >= state.chapters.length) return;
+  const [item] = state.chapters.splice(index, 1);
+  state.chapters.splice(next, 0, item);
+  renumber();
+  render();
+  saveDraft();
+}
+
+function removeChapter(index) {
+  const chapter = state.chapters[index];
+  if (!chapter) return;
+  if (!confirm(`删除章节「${chapter.title || chapter.num}」？`)) return;
+  state.chapters.splice(index, 1);
+  renumber();
+  render();
+  saveDraft();
+}
+
+function addChapter() {
+  const index = state.chapters.length;
+  const title = `新章节 ${index + 1}`;
+  state.chapters.push({
+    id: uniqueId(title, index),
+    num: padNum(index),
+    title,
+    note: "",
+    image: "",
+    video: "",
+    link: "",
+    linkLabel: "",
+    caption: ""
+  });
+  renumber();
+  render();
+  saveDraft();
+  goTo(state.chapters[state.chapters.length - 1].id);
+}
+
+function setEditing(on) {
+  state.editing = on;
+  const url = new URL(location.href);
+  if (on) url.searchParams.set("edit", "1");
+  else url.searchParams.delete("edit");
+  history.replaceState(null, "", `${url.pathname}${url.search}${location.hash}`);
+  render();
 }
 
 function setActive(id) {
-  if (id === activeId) return;
-  activeId = id;
-  const chapter = chapters.find((item) => item.id === id);
+  const chapter = state.chapters.find((item) => item.id === id);
+  if (!chapter) return;
+  if (id === state.activeId) {
+    now.textContent = `${chapter.num} ${chapter.title}`;
+    return;
+  }
+  state.activeId = id;
   now.textContent = `${chapter.num} ${chapter.title}`;
   document.title = `${chapter.title} · Money OS`;
   for (const link of rail.querySelectorAll("a")) {
@@ -100,15 +454,12 @@ function setActive(id) {
   if (currentLink && rail.scrollWidth > rail.clientWidth + 4) {
     currentLink.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-  for (const chapter of chapters) {
-    if (!chapter.media) continue;
-    if (chapter.id === id) chapter.media.play().catch(() => {});
-    else chapter.media.pause();
+  for (const item of state.chapters) {
+    if (!item.media) continue;
+    if (item.id === id) item.media.play().catch(() => {});
+    else item.media.pause();
   }
 }
-
-let pendingId = null;
-let pendingTimer = 0;
 
 function alignedTop() {
   const horizontal = getComputedStyle(rail).flexDirection === "row";
@@ -123,34 +474,39 @@ function jumpTo(id, smooth) {
 }
 
 function goTo(id) {
-  pendingId = id;
-  clearTimeout(pendingTimer);
-  pendingTimer = setTimeout(() => { pendingId = null; }, 1200);
+  state.pendingId = id;
+  clearTimeout(state.pendingTimer);
+  state.pendingTimer = setTimeout(() => { state.pendingId = null; }, 1200);
   jumpTo(id, true);
   history.replaceState(null, "", `#${id}`);
   setActive(id);
 }
 
 function updateFromScroll() {
-  ticking = false;
+  state.ticking = false;
   if (zoom.open) return;
+  if (!state.chapters.length) return;
   const line = alignedTop() + 24;
-  if (pendingId) {
-    const pendingTop = document.getElementById(pendingId).getBoundingClientRect().top;
-    if (Math.abs(pendingTop - alignedTop()) > 48) return;
-    pendingId = null;
+  if (state.pendingId) {
+    const node = document.getElementById(state.pendingId);
+    if (node) {
+      const pendingTop = node.getBoundingClientRect().top;
+      if (Math.abs(pendingTop - alignedTop()) > 48) return;
+    }
+    state.pendingId = null;
   }
-  let current = chapters[0].id;
-  for (const chapter of chapters) {
-    const top = document.getElementById(chapter.id).getBoundingClientRect().top;
-    if (top <= line) current = chapter.id;
+  let current = state.chapters[0].id;
+  for (const chapter of state.chapters) {
+    const node = document.getElementById(chapter.id);
+    if (!node) continue;
+    if (node.getBoundingClientRect().top <= line) current = chapter.id;
   }
   setActive(current);
   const max = document.documentElement.scrollHeight - window.innerHeight;
   meter.style.width = `${max > 0 ? (window.scrollY / max) * 100 : 0}%`;
-  clearTimeout(hashTimer);
-  hashTimer = setTimeout(() => {
-    const nextHash = `#${activeId}`;
+  clearTimeout(state.hashTimer);
+  state.hashTimer = setTimeout(() => {
+    const nextHash = `#${state.activeId}`;
     if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
   }, 180);
 }
@@ -161,34 +517,148 @@ function openZoom(img, label) {
   zoom.showModal();
 }
 
+function bytesToBase64(bytes) {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function fileToBase64(file) {
+  const buffer = await file.arrayBuffer();
+  return bytesToBase64(new Uint8Array(buffer));
+}
+
+async function githubRequest(path, { method = "GET", token, body } = {}) {
+  const response = await fetch(`https://api.github.com${path}`, {
+    method,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(body ? { "Content-Type": "application/json" } : {})
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
+  if (!response.ok) {
+    throw new Error(data?.message || `GitHub API ${response.status}`);
+  }
+  return data;
+}
+
+async function putRepoFile(token, path, contentBase64, message, sha) {
+  return githubRequest(`/repos/${GH_OWNER}/${GH_REPO}/contents/${path}`, {
+    method: "PUT",
+    token,
+    body: {
+      message,
+      content: contentBase64,
+      branch: GH_BRANCH,
+      ...(sha ? { sha } : {})
+    }
+  });
+}
+
+async function getFileSha(token, path) {
+  try {
+    const data = await githubRequest(`/repos/${GH_OWNER}/${GH_REPO}/contents/${path}?ref=${GH_BRANCH}`, { token });
+    return data.sha;
+  } catch {
+    return null;
+  }
+}
+
+async function publishSite() {
+  let token = localStorage.getItem(TOKEN_KEY) || "";
+  if (!token) {
+    token = prompt("请粘贴 GitHub Personal Access Token（需要 repo 权限）。只保存在本机浏览器。") || "";
+    if (!token) {
+      setStatus("已取消发布", "error");
+      return;
+    }
+    localStorage.setItem(TOKEN_KEY, token);
+  }
+
+  try {
+    setStatus("正在发布…");
+    const content = serializeContent();
+    const contentText = `${JSON.stringify(content, null, 2)}\n`;
+    const contentSha = await getFileSha(token, "content.json");
+    await putRepoFile(
+      token,
+      "content.json",
+      btoa(unescape(encodeURIComponent(contentText))),
+      "Update portfolio content",
+      contentSha
+    );
+
+    for (const [path, file] of state.uploads.entries()) {
+      if (path.startsWith("preview:")) continue;
+      if (!(file instanceof Blob)) continue;
+      setStatus(`正在上传 ${path}…`);
+      const sha = await getFileSha(token, path);
+      const base64 = await fileToBase64(file);
+      await putRepoFile(token, path, base64, `Upload ${path}`, sha);
+    }
+
+    // Ensure index/app/styles also exist; touch app by rewriting content only is enough for content-driven site
+    setStatus("发布成功。约 1 分钟后刷新公网页面即可看到更新。", "ok");
+    saveDraft();
+  } catch (error) {
+    if (/Bad credentials|401/.test(String(error.message))) {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+    setStatus(`发布失败：${error.message}`, "error");
+  }
+}
+
 zoomClose.addEventListener("click", () => zoom.close());
 zoom.addEventListener("click", (event) => {
   if (event.target === zoom) zoom.close();
 });
 
+editToggle.addEventListener("click", () => setEditing(!state.editing));
+editorClose.addEventListener("click", () => setEditing(false));
+document.querySelector("#add-chapter").addEventListener("click", addChapter);
+document.querySelector("#save-draft").addEventListener("click", saveDraft);
+document.querySelector("#publish-site").addEventListener("click", publishSite);
+siteTitleInput.addEventListener("input", () => {
+  state.content.siteTitle = siteTitleInput.value;
+  document.title = state.content.siteTitle || "Money OS · 作品集";
+  saveDraft();
+});
+
 window.addEventListener("scroll", () => {
-  if (ticking) return;
-  ticking = true;
+  if (state.ticking) return;
+  state.ticking = true;
   requestAnimationFrame(updateFromScroll);
 }, { passive: true });
 
 window.addEventListener("keydown", (event) => {
+  if (state.editing && event.target.matches("input, textarea")) return;
   if (event.key === "Escape" && zoom.open) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  const index = chapters.findIndex((item) => item.id === activeId);
+  const index = state.chapters.findIndex((item) => item.id === state.activeId);
+  if (index < 0) return;
   if (event.key === "ArrowDown" || event.key === "j") {
     event.preventDefault();
-    goTo(chapters[Math.min(chapters.length - 1, index + 1)].id);
+    goTo(state.chapters[Math.min(state.chapters.length - 1, index + 1)].id);
   }
   if (event.key === "ArrowUp" || event.key === "k") {
     event.preventDefault();
-    goTo(chapters[Math.max(0, index - 1)].id);
+    goTo(state.chapters[Math.max(0, index - 1)].id);
   }
 });
 
-const start = chapters.some((item) => item.id === location.hash.slice(1))
-  ? location.hash.slice(1)
-  : chapters[0].id;
-jumpTo(start, false);
-setActive(start);
-requestAnimationFrame(updateFromScroll);
+loadContent()
+  .then(() => {
+    render();
+  })
+  .catch((error) => {
+    story.innerHTML = `<p class="boot-error">加载失败：${error.message}</p>`;
+  });

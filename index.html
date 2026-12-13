@@ -12,8 +12,27 @@
     <a class="brand" href="#cover">Money OS</a>
     <p class="now" id="now">01 封面</p>
     <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+    <button class="edit-toggle" type="button" id="edit-toggle">编辑</button>
   </header>
   <nav class="rail" id="rail" aria-label="章节"></nav>
+  <aside class="editor" id="editor" hidden>
+    <div class="editor-head">
+      <strong>编辑模式</strong>
+      <button type="button" id="editor-close">完成</button>
+    </div>
+    <p class="editor-tip">可增删章节，改文字，替换图片和视频。发布后，公网网址会更新。</p>
+    <label class="field">
+      <span>站点标题</span>
+      <input id="site-title" type="text" />
+    </label>
+    <div class="editor-actions">
+      <button type="button" id="add-chapter">新增章节</button>
+      <button type="button" id="save-draft">暂存本机</button>
+      <button type="button" id="publish-site" class="primary">发布到网站</button>
+    </div>
+    <p class="editor-status" id="editor-status" aria-live="polite"></p>
+    <div class="chapter-list" id="chapter-list"></div>
+  </aside>
   <main id="story"></main>
   <dialog class="zoom" id="zoom">
     <button class="zoom-close" type="button" id="zoom-close">关闭</button>
