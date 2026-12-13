@@ -1,0 +1,260 @@
+:root {
+  --paper: #f3f0e8;
+  --ink: #141311;
+  --muted: #6f6962;
+  --line: rgba(20, 19, 17, 0.12);
+  --accent: #7c6ae8;
+  --bar: 56px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: var(--bar);
+  padding: 0 28px 0 92px;
+  background: rgba(243, 240, 232, 0.9);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+}
+
+.brand {
+  color: inherit;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.now {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  margin-left: auto;
+  width: 120px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(20, 19, 17, 0.08);
+  overflow: hidden;
+}
+
+.meter span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+}
+
+.rail {
+  position: fixed;
+  z-index: 21;
+  top: 76px;
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rail a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.rail a:hover { background: rgba(20, 19, 17, 0.06); color: var(--ink); }
+
+.rail a[aria-current="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.rail a::after {
+  content: attr(data-label);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rail a:hover::after,
+.rail a:focus-visible::after { opacity: 1; }
+
+main {
+  width: min(1280px, calc(100% - 120px));
+  margin: 0 32px 0 88px;
+  padding: 28px 0 96px;
+}
+
+.chapter { scroll-margin-top: calc(var(--bar) + 16px); }
+
+.chapter + .chapter { margin-top: 56px; }
+
+.chapter-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 14px;
+}
+
+.chapter-head .num {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chapter-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.chapter-head p {
+  margin: 0 0 0 auto;
+  max-width: 42ch;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: right;
+}
+
+.board {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 18px 50px rgba(40, 32, 20, 0.08);
+}
+
+.board-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.board img,
+.board-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #111;
+}
+
+.extra {
+  margin: 12px 2px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.extra a { color: var(--accent); }
+
+.zoom {
+  width: min(1440px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 12px;
+  border: 0;
+  border-radius: 16px;
+  background: #111;
+}
+
+.zoom::backdrop { background: rgba(16, 14, 12, 0.72); }
+
+.zoom img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 96px);
+  object-fit: contain;
+}
+
+.zoom-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 820px) {
+  .bar { padding: 0 16px; }
+
+  .meter { width: 64px; }
+
+  .rail {
+    position: sticky;
+    top: var(--bar);
+    left: 0;
+    flex-direction: row;
+    width: 100%;
+    padding: 8px 12px;
+    overflow-x: auto;
+    background: rgba(243, 240, 232, 0.94);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .rail a::after { display: none; }
+
+  main {
+    width: auto;
+    margin: 0;
+    padding: 20px 16px 72px;
+  }
+
+  .chapter { scroll-margin-top: 112px; }
+
+  .chapter-head {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .chapter-head p {
+    margin: 0;
+    width: 100%;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
