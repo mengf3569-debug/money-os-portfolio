@@ -1,0 +1,12 @@
+<svg viewBox="0 0 726 673" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="726.000000" height="673.000000" fill="none" customFrame="#000000" mask="url(#mask_0)">
+	<defs>
+		<filter id="pixso_custom_mask_type_alpha">
+			<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0 " />
+		</filter>
+	</defs>
+	<mask id="mask_0" width="726.000000" height="673.000000" x="0.000000" y="0.000000" maskUnits="userSpaceOnUse">
+		<g filter="url(#pixso_custom_mask_type_alpha)">
+			<path id="椭圆 56" d="M715.016 270.236C688.368 368.163 756.439 451.087 671.218 556.651C585.998 662.215 527.953 682.401 318.993 669.58C110.032 656.76 1.32987 717.825 1.32987 522.281C1.32987 326.738 -33.4969 6.46206 253.297 6.46206C348.01 6.46206 594.602 -22.3344 656.707 41.6502C718.91 105.735 741.664 172.31 715.016 270.236Z" fill="rgb(196,196,196)" fill-rule="evenodd" />
+		</g>
+	</mask>
+</svg>
